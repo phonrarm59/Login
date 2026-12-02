@@ -13,6 +13,14 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css" />
+    <!-- Liquid Glass FX (ลบ 3 บรรทัดนี้ = กลับเป็นดีไซน์เดิม) -->
+    <link rel="stylesheet" href="liquid-glass.css" />
+    <script>(function (h) {
+      h.classList.add("lg-on");
+      try { if (localStorage.getItem("lg-theme") === "dark") h.classList.add("lg-dark"); } catch (e) {}
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) h.classList.add("lg-intro-on");
+    })(document.documentElement);</script>
+    <script src="liquid-glass.js" defer></script>
 
 
 </head>
@@ -104,6 +112,14 @@
         <p>Full-stack development</p>
       </div>
     </div>
+  </div>
+
+  <!-- แถบตัวเลขสถิติ: แก้ตัวเลขที่ data-count และตัวเลขข้างใน ให้ตรงกัน -->
+  <div class="stats-bar">
+    <div class="stat"><span class="stat-num" data-count="2" data-suffix="+">2+</span><span class="stat-label">Years Hands-on</span></div>
+    <div class="stat"><span class="stat-num" data-count="3">3</span><span class="stat-label">Work Roles</span></div>
+    <div class="stat"><span class="stat-num" data-count="3">3</span><span class="stat-label">Apps Built</span></div>
+    <div class="stat"><span class="stat-num" data-count="8">8</span><span class="stat-label">Tech Tools</span></div>
   </div>
   <script>
   document.addEventListener("DOMContentLoaded", function () {
