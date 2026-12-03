@@ -29,6 +29,17 @@
 
   let BOOM = null;   // performance.now() of the intro explosion (hero orbs + bg shock key off it)
   let FX = null;     // particle system (shards / droplets)
+  let SFX = { play() {} };   // synthesized sound effects (replaced in boot)
+
+  // Low-power mode: weak/data-saving devices start "lite"; others drop to it if the
+  // frame rate after the intro is poor (see the fps probe in boot).
+  let LITE = false;
+  const goLite = () => {
+    if (LITE) return;
+    LITE = true;
+    html.classList.add("lg-lite");
+  };
+  if ((navigator.connection && navigator.connection.saveData) || (navigator.hardwareConcurrency || 8) <= 2) goLite();
 
   const pointer = { x: innerWidth / 2, y: innerHeight / 2, active: false, mouse: false };
   addEventListener("pointermove", (e) => {
@@ -293,7 +304,7 @@
         dk = REDUCED ? want : dk + (want - dk) * 0.12;
         dirty = true;
       }
-      if (REDUCED ? !dirty : t - last < 32) return;        // ~30fps is plenty for a slow flow
+      if (REDUCED || (LITE && ready) ? !dirty : t - last < 32) return;   // lite: frozen frame; else ~30fps
       gl.uniform1f(uDark, dk);
       last = t;
       dirty = false;
@@ -337,7 +348,7 @@
     const HUES = [232, 330, 175, 45, 265];
 
     function burst(x, y, o) {
-      const n = Math.round(o.n * (innerWidth < 700 ? 0.6 : 1));
+      const n = Math.round(o.n * (innerWidth < 700 ? 0.6 : 1) * (LITE ? 0.45 : 1));
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
         const sp = R(o.speed);
@@ -475,6 +486,8 @@
       once("lg-shock lg-shock--2", `--d:${d}px`);
       FX.burst(cx, cy, { n: 130, shard: 0.7, speed: [8, 32], size: [6, 30], life: [900, 1900], g: 0.1, spin: 0.35, grow: true });
       FX.burst(cx, cy, { n: 60, shard: 0, speed: [4, 20], size: [3, 10], life: [900, 1600], g: 0.25 });
+      SFX.play("boom");
+      try { sessionStorage.setItem("lg-intro", "1"); } catch (err) { /* storage blocked */ }
       markBoom();
       setTimeout(() => html.classList.remove("lg-boom"), 1600);
     }
@@ -638,6 +651,7 @@
       s.style.setProperty("--rs", (Math.hypot(r.width, r.height) / 8).toFixed(1));
       n.appendChild(s);
       s.addEventListener("animationend", () => s.remove());
+      SFX.play("tap");
       if (REDUCED) return;
       FX.burst(e.clientX, e.clientY, { n: 14, shard: 0.25, speed: [2, 8], size: [2.5, 6], life: [500, 950], g: 0.24 });
       n.classList.remove("lg-jelly");
@@ -782,7 +796,7 @@
     const t0 = performance.now();
     const orbs = specs.map((sp, i) => {
       const n = document.createElement("div");
-      n.className = "lg-orb";
+      n.className = "lg-orb" + (i >= 2 ? " lg-orb--minor" : "");   // minor orbs are dropped in lite mode
       n.setAttribute("aria-hidden", "true");
       hero.appendChild(n);
       return { n, sp, size: 0, ox: 0, oy: 0, vx: 0, vy: 0, born: t0 + 350 + i * 170 };
@@ -999,6 +1013,7 @@
     $("a", box).href = slide.dataset.link || "#";
     document.body.appendChild(box);
     html.classList.add("lg-lock");
+    SFX.play("open");
 
     // FLIP: fly from the slide into place
     const flip = (from, to) =>
@@ -1058,6 +1073,7 @@
       const lab = wrap.lastChild;
       lab.textContent = label;
       document.body.appendChild(wrap);
+      SFX.play("whoosh");
       const W = innerWidth, H = innerHeight, R = Math.hypot(W, H);
       const drops = [];
       const mk = (cx, cy, r) => {
@@ -1079,6 +1095,7 @@
       await Promise.all(anims.map((a) => a.finished));
       scrollTo({ top: target.getBoundingClientRect().top + scrollY, behavior: "instant" });
       await new Promise((r) => setTimeout(r, 200));
+      SFX.play("drain");
       lab.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(40px)", filter: "blur(10px)" }],
         { duration: 350, fill: "forwards" });
       const out = drops.map((d, i) => d.animate(
@@ -1107,6 +1124,7 @@
     };
     btn.addEventListener("click", () => {
       const dark = !html.classList.contains("lg-dark");
+      SFX.play(dark ? "night" : "day");
       if (!document.startViewTransition || REDUCED) return apply(dark);
       const r = btn.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -1118,10 +1136,122 @@
     });
   }
 
+  /* ------------------------------------------------------------------
+     Sound: everything is synthesized with Web Audio (no audio files).
+     Off by default; the choice is remembered.
+     ------------------------------------------------------------------ */
+  function initSound() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let on = false;
+    try { on = localStorage.getItem("lg-sound") === "on"; } catch (e) { /* storage blocked */ }
+    let gestured = false;                    // browsers only start audio after a user gesture
+    const mark = () => { gestured = true; };
+    addEventListener("pointerdown", mark, true);
+    addEventListener("keydown", mark, true);
+
+    let ctx = null, master = null, noise = null;
+    const ensure = () => {
+      if (!AC || !gestured) return false;
+      if (!ctx) {
+        ctx = new AC();
+        const comp = ctx.createDynamicsCompressor();
+        comp.connect(ctx.destination);
+        master = ctx.createGain();
+        master.gain.value = 0.55;
+        master.connect(comp);
+        noise = ctx.createBuffer(1, ctx.sampleRate * 1.6, ctx.sampleRate);
+        const d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return true;
+    };
+    const env = (g, t, peak, dur) => {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    };
+    const tone = (f, t, dur, vol, type = "sine", f2) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      env(g, t, vol, dur);
+      o.connect(g);
+      g.connect(master);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    };
+    const hiss = (t, dur, vol, type, f1, f2, q) => {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise;
+      f.type = type;
+      f.Q.value = q;
+      f.frequency.setValueAtTime(f1, t);
+      f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      env(g, t, vol, dur);
+      s.connect(f);
+      f.connect(g);
+      g.connect(master);
+      s.start(t);
+      s.stop(t + dur + 0.05);
+    };
+    const R = (a, b) => a + Math.random() * (b - a);
+    const ping = (t, f, vol) => { tone(f, t, 0.35, vol); tone(f * 2.76, t, 0.16, vol * 0.35); };   // glass partials
+    const SOUNDS = {
+      tap: (t) => ping(t, R(1900, 2600), 0.1),
+      open: (t) => [1320, 1760, 2350].forEach((f, i) => ping(t + i * 0.07, f, 0.09)),
+      whoosh: (t) => {
+        hiss(t, 0.7, 0.22, "bandpass", 300, 2400, 1.2);
+        [0.15, 0.28, 0.4].forEach((d) => tone(R(300, 500), t + d, 0.18, 0.08, "sine", R(900, 1400)));   // bubbles
+      },
+      drain: (t) => {
+        hiss(t, 0.8, 0.16, "bandpass", 2200, 260, 1.2);
+        [0.05, 0.2, 0.33].forEach((d) => tone(R(700, 1000), t + d, 0.16, 0.06, "sine", R(250, 380)));
+      },
+      night: (t) => [1568, 1175, 784].forEach((f, i) => ping(t + i * 0.09, f, 0.09)),
+      day: (t) => [784, 1175, 1568].forEach((f, i) => ping(t + i * 0.09, f, 0.09)),
+      on: (t) => { ping(t, 1760, 0.1); ping(t + 0.08, 2637, 0.08); },
+      boom: (t) => {
+        tone(95, t, 1.2, 0.9, "sine", 28);                       // thump
+        hiss(t, 1.6, 0.7, "lowpass", 5200, 110, 0.7);            // blast
+        for (let i = 0; i < 14; i++) ping(t + 0.05 + Math.random() * 0.75, R(1800, 4200), R(0.03, 0.08));   // shards
+      },
+    };
+    const api = {
+      play(name) {
+        if (!on || !SOUNDS[name] || !ensure()) return;
+        SOUNDS[name](ctx.currentTime + 0.01);
+      },
+    };
+
+    const btn = document.createElement("button");
+    btn.className = "lg-theme lg-sound";
+    btn.type = "button";
+    btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i><i class="fa-solid fa-volume-high"></i>';
+    const sync = () => {
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-label", on ? "Mute sound effects" : "Turn on sound effects");
+    };
+    sync();
+    if (!AC) btn.hidden = true;
+    document.body.appendChild(btn);
+    refract(btn, { bezel: 20, edge: 8, zoom: 0.12 });
+    btn.addEventListener("click", () => {
+      on = !on;
+      try { localStorage.setItem("lg-sound", on ? "on" : "off"); } catch (e) { /* storage blocked */ }
+      sync();
+      api.play("on");
+    });
+    return api;
+  }
+
   /* ------------------------------------------------------------------ */
   function boot() {
     const bg = initBackground();
     FX = initFX();
+    SFX = initSound();
     const intro = initIntro();
     initWaves();
     initTheme();
@@ -1140,7 +1270,21 @@
     refract($("#backToTop"), { bezel: 22, edge: 9, zoom: 0.1 });
     $$(".swiper-button-next, .swiper-button-prev").forEach((b) => refract(b, { bezel: 20, edge: 8, zoom: 0.12 }));
 
+    // fps probe: measure ~3s right after the intro; if the device can't keep up, go lite
+    const probe = { frames: 0, start: 0, done: LITE || REDUCED };
+    document.addEventListener("visibilitychange", () => { if (document.hidden) probe.done = true; });
+    const measure = (t) => {
+      if (probe.done || BOOM == null || t - BOOM < 1200) return;
+      if (!probe.start) probe.start = t;
+      probe.frames++;
+      if (t - probe.start >= 3000) {
+        probe.done = true;
+        if ((probe.frames * 1000) / (t - probe.start) < 38) goLite();
+      }
+    };
+
     const loop = (t) => {
+      measure(t);
       for (const s of steps) s(t);
       if (bg) bg(t);
       requestAnimationFrame(loop);

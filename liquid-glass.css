@@ -804,7 +804,14 @@ html.lg-on .content-section { height: auto; padding-top: 110px; padding-bottom: 
 .lg-theme .fa-sun { opacity: 0; rotate: -120deg; scale: .4; }
 html.lg-dark .lg-theme .fa-moon { opacity: 0; rotate: 120deg; scale: .4; }
 html.lg-dark .lg-theme .fa-sun { opacity: 1; rotate: 0deg; scale: 1; color: #fde68a; }
-@media (max-width: 900px) { .lg-theme { top: auto; bottom: 50px; right: auto; left: 20px; } }
+.lg-sound { right: 84px; }
+.lg-sound .fa-volume-high { opacity: 0; scale: .4; rotate: -40deg; }
+.lg-sound.is-on .fa-volume-xmark { opacity: 0; scale: .4; rotate: 40deg; }
+.lg-sound.is-on .fa-volume-high { opacity: 1; scale: 1; rotate: 0deg; }
+@media (max-width: 900px) {
+  .lg-theme { top: auto; bottom: 24px; right: auto; left: 20px; }
+  .lg-sound { left: 80px; }
+}
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* ---------- 15. Night mode -------------------------------------------- */
@@ -871,7 +878,14 @@ html.lg-dark .lg-lightbox__cap h3 { color: #f4f5ff; }
 html.lg-dark .lg-lightbox__cap p { color: #aab2d4; }
 html.lg-dark .lg-curtain__goo i { background: radial-gradient(circle at 35% 30%, #6d74f5, #2a2f8a 55%, #6b2fa8); }
 
-/* ---------- 16. Reduced motion --------------------------------------- */
+/* ---------- 16. Low-power ("lite") mode ------------------------------ */
+/* set by JS on data-saver / very weak devices, or when fps stays low after the intro */
+html.lg-lite { --lg-blur: 9px; }
+html.lg-lite .lg-orb--minor { display: none; }
+html.lg-lite :is(.about-img, .timeline-dot, .about-details h2) { animation: none; }
+html.lg-lite .swiper-slide-active::after { animation: none; }
+
+/* ---------- 17. Reduced motion --------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   html.lg-on .lg-reveal:not(.lg-in) { opacity: 1; translate: none; scale: none; filter: none; }
   html.lg-on :is(.nav-links, .about-img, .timeline-dot, .about-details h2) { animation: none; }

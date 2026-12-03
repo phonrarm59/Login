@@ -4,21 +4,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <meta name="description" content="My WebResume"/>
-    <meta name="keywords" content="Resume"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My WebResume</title>
+    <title>Tepamorn Koetthong | Portfolio</title>
+    <meta name="description" content="Tepamorn Koetthong — Computer Engineering student at Southeast Asia University. Web &amp; mobile apps, UI/UX and software testing."/>
+    <meta name="keywords" content="Tepamorn Koetthong, Portfolio, Resume, Web Developer, Flutter, Computer Engineering"/>
+    <meta name="theme-color" content="#e9edf4"/>
+    <!-- การ์ดตอนแชร์ลิงก์ (LINE / Facebook / X)
+         หลังขึ้นเว็บจริง เปลี่ยน og:image กับ og:url เป็น URL เต็ม เช่น https://<ชื่อ>.github.io/logo4.webp -->
+    <meta property="og:type" content="website"/>
+    <meta property="og:title" content="Tepamorn Koetthong | Portfolio"/>
+    <meta property="og:description" content="Computer Engineering student — web & mobile apps, UI/UX, software testing."/>
+    <meta property="og:image" content="logo4.webp"/>
+    <meta name="twitter:card" content="summary_large_image"/>
     <link rel="shortcut icon" href="./re.png" type="image/png"/>
+    <link rel="preload" as="image" href="logo4.webp" type="image/webp"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css" />
     <!-- Liquid Glass FX (ลบ 3 บรรทัดนี้ = กลับเป็นดีไซน์เดิม) -->
     <link rel="stylesheet" href="liquid-glass.css" />
     <script>(function (h) {
       h.classList.add("lg-on");
       try { if (localStorage.getItem("lg-theme") === "dark") h.classList.add("lg-dark"); } catch (e) {}
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) h.classList.add("lg-intro-on");
+      // intro plays once per browser tab session; add ?intro to the URL to see it again
+      var seen = false;
+      try { seen = sessionStorage.getItem("lg-intro") === "1" && !/[?&]intro\b/.test(location.search); } catch (e) {}
+      if (!seen && !matchMedia("(prefers-reduced-motion: reduce)").matches) h.classList.add("lg-intro-on");
     })(document.documentElement);</script>
     <script src="liquid-glass.js" defer></script>
 
@@ -40,10 +50,10 @@
 </div>
 
     <main class="profile ">
-      <img src="logo4.PNG" alt="my picture" width="200" />
+      <img src="logo4.webp" alt="" width="200" aria-hidden="true" />
     <div class="social-links">
 <div class="animation-container"></div>
-      <img src="logo4.PNG" alt="Your Portrait" class="foreground-image">
+      <img src="logo4.webp" alt="Tepamorn Koetthong" class="foreground-image" fetchpriority="high">
       <div class="background-scrolling-text">
             <span>TEPAMORN &nbsp;&nbsp;&nbsp; KOETTHON</span>
         </div>
@@ -58,7 +68,7 @@
     
     <!-- ฝั่งซ้าย: รูปภาพโปรไฟล์ -->
     <div class="about-profile">
-      <img src="logo4.PNG" alt="Tepamorn Koetthong" class="about-img" />
+      <img src="logo4.webp" alt="Tepamorn Koetthong" class="about-img" loading="lazy" />
     </div>
 
     <!-- ฝั่งขวา: ข้อความแนะนำตัว -->
@@ -344,7 +354,7 @@ if (expTitle) {
              data-title="THAI HOTLINE APP" 
              data-desc="Thai Hotline App (สายด่วน THAILAND) is a comprehensive mobile directory designed to provide quick and easy access to essential contact numbers across Thailand." 
              data-link="https://github.com/phonrarm59/flutter_thai_hotline_app">
-          <img src="call.png" alt="Project 1">
+          <img src="call.webp" alt="Thai Hotline App screenshots" loading="lazy">
         </div>
 
         <!-- รูปที่ 2 -->
@@ -352,7 +362,7 @@ if (expTitle) {
              data-title="BODY HEALTH CALCULATOR APP" 
              data-desc="Body Health Calculator is a practical health utility mobile application designed to help users quickly assess their body metrics and daily caloric requirements." 
              data-link="https://github.com/phonrarm59/flutter_sau_health_calculator_app">
-          <img src="calcu.png" alt="Project 2">
+          <img src="calcu.webp" alt="Body Health Calculator App screenshots" loading="lazy">
         </div>
 
         <!-- รูปที่ 3 -->
@@ -360,7 +370,7 @@ if (expTitle) {
              data-title="CAKE CALL FAST APP" 
              data-desc="Cake Call Fast (สายด่วนกินเค้ก) is a specialized mobile directory application designed for dessert lovers to easily discover and contact popular bakeries and cake shops." 
              data-link="https://github.com/phonrarm59/flutter_cake_shop_app">
-          <img src="cake.png" alt="Project 3">
+          <img src="cake.webp" alt="Cake Call Fast App screenshots" loading="lazy">
         </div>
 
       </div>
@@ -562,7 +572,7 @@ if (skillTitle) {
 
       <a href="tel:0612196580" class="contact-btn">
         <i class="fa-solid fa-phone" style="color: #000000;"></i>
-        <span>081-234-5678</span>
+        <span>061-219-6580</span>
       </a>
       <!-- ปุ่ม LINE -->
       <a href="https://line.me/ti/p/~sompesx2" target="_blank" class="contact-btn">
